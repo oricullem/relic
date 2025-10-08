@@ -8,3 +8,11 @@ repos:
     hooks:
       - id: mypy
         language: system
+  - repo: local
+    hooks:
+      - id: pytest
+        name: pytest
+        entry: pytest -s --tb=short tests/
+        language: python
+        types: [python]
+        pass_filenames: false
