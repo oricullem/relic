@@ -1,10 +1,11 @@
+from collections.abc import Iterable
 from pathlib import Path, PurePath
 
 from rich.table import Table
 
 from relic.chapter.frontdesk import FrontDesk
 from relic.config import get_config
-from relic.zone import ZoneWarden
+from relic.zone import ActionRequired, Trace, ZoneWarden
 
 from ..utils import relative_path_to_site
 from .printer import CliPrinter
@@ -84,3 +85,23 @@ class ZoneCLIOrchestrator:
                     )
 
                 printer.print(table)
+
+    @staticmethod
+    @CliEntry(with_verbose_mode=True)
+    def check_zone_statuses() -> None:
+
+        assessed_traces = FrontDesk.check_zone_statuses(get_config().zones)
+
+        def print_traces_info(title: str, traces: Iterable[Trace], printer: CliPrinter) -> None:
+            if traces:
+                printer.print()
+                printer.print(title)
+                printer.print()
+                for trace in traces:
+                    printer.print(f"  ({trace.status.value}) {trace.site}")
+
+        printer = CliPrinter()
+        print_traces_info("Commit before register:", assessed_traces[ActionRequired.STAGE], printer)
+        print_traces_info("Registerable:", assessed_traces[ActionRequired.REGISTER], printer)
+        print_traces_info("Updatable:", assessed_traces[ActionRequired.UPDATE], printer)
+        printer.print()
