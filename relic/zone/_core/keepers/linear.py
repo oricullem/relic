@@ -51,7 +51,7 @@ class SimpleLinearRelicKeeper(LinearRelicKeeper):
         RelicExaminer.check_relic_ownership(metadata, self.zone, raising=strict)
         return metadata
 
-    def append_new_record(self, relic: Relic, construct_name: str) -> RelicMetadata:
+    def add_new_record(self, relic: Relic, construct_name: str) -> RelicMetadata:
         _ = self.ap.ensure_construct(construct_name)
         metadata = self.ap.append_new_record(construct_name, relic)
         return metadata

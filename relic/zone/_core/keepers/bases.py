@@ -51,7 +51,7 @@ class RelicKeeper(ABC):
     def get_latest_record(self, construct_name: str) -> RelicMetadata | None: ...
 
     @abstractmethod
-    def append_new_record(self, relic: Relic, construct_name: str) -> RelicMetadata:
+    def add_new_record(self, relic: Relic, construct_name: str) -> RelicMetadata:
         """
         Add a record at the end of the record list.
         """

@@ -111,7 +111,7 @@ class RegistrationAssistant:
         relic_draft["notes"] = notes
         relic = Relic.from_dict(relic_draft)
 
-        metadata = self.keeper.append_new_record(relic, construct_name)
+        metadata = self.keeper.add_new_record(relic, construct_name)
         self.keeper.record()
 
         return metadata
