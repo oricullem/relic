@@ -40,6 +40,17 @@ class RegisterabilityAssessor(TraceAssessor):
                 return []
 
 
+class CommitBeforeRegisterAssessor(TraceAssessor):
+
+    def decide(self, trace: Trace) -> list[tuple[ActionRequired, str | None, RelicMetadata | None]]:
+        match trace.status:
+            case TraceStatus.ADDED | TraceStatus.DIRTY | TraceStatus.RENAMED_DIRTY:
+                return [(ActionRequired.STAGE, trace.status.value, None)]
+
+            case _:
+                return []
+
+
 class UpdatabilityAssessor(TraceAssessor):
 
     def __init__(self, keeper: RelicKeeper, target_commit_hash: str, name: str | None = None):
