@@ -1,4 +1,5 @@
 import datetime
+from collections import defaultdict
 from collections.abc import Iterable, Iterator
 from pathlib import PurePath
 from typing import Self
@@ -9,6 +10,8 @@ from relic.core_types import Relic, RelicMetadata, Zone
 from relic.error_types import NotFoundError, RegistrationError, RelicError
 
 from .assessors import (
+    CommitBeforeRegisterAssessor,
+    CompositeAssessor,
     RegisterabilityAssessor,
     UpdatabilityAssessor,
 )
@@ -29,6 +32,7 @@ class ZoneWarden:
         self.repo = Repo(get_config().root)
         self.registrator = RegistrationAssistant(self.zone, self.scout, self.keeper, self.repo)
         self.updater = UpdateAssistant(self.zone, self.scout, self.keeper, self.repo)
+        self.checker = CheckStatusAssistant(self.scout, self.keeper, self.repo)
 
     @classmethod
     def from_zone(cls, zone: Zone) -> Self:
@@ -67,6 +71,11 @@ class ZoneWarden:
 
     def update(self, target_commit_hash: str | None = None) -> None:
         self.updater.update(target_commit_hash)
+
+    def check_status(
+        self, target_commit_hash: str | None = None
+    ) -> dict[ActionRequired, list[Trace]]:
+        return self.checker.check(target_commit_hash)
 
 
 class RegistrationAssistant:
@@ -176,3 +185,42 @@ class UpdateAssistant:
 
         self.keeper.update(metadata)
         self.keeper.record()
+
+
+class CheckStatusAssistant:
+
+    def __init__(self, scout: RelicScout, keeper: RelicKeeper, repo: Repo):
+        self.scout = scout
+        self.keeper = keeper
+        self.repo = repo
+
+    def check(
+        self, target_commit_hash: str | None = None, ignore_duplicated: bool = False
+    ) -> dict[ActionRequired, list[Trace]]:
+
+        if target_commit_hash is None:
+            target_commit_hash = self.repo.head.get_commit_hash()
+
+        file_examiner = DuplicatedFileExaminer()
+        assessor = CompositeAssessor(
+            [
+                CommitBeforeRegisterAssessor(),
+                RegisterabilityAssessor(),
+                UpdatabilityAssessor(self.keeper, target_commit_hash),
+            ]
+        )
+
+        assessed_traces = defaultdict(list)
+        traces = map(file_examiner.validate_fingerprint_uniqueness, self.scout.scout())
+        for trace in traces:
+            for annotation in assessor.assess(trace):
+                match annotation.action_required:
+
+                    case ActionRequired.UPDATE | ActionRequired.REGISTER | ActionRequired.STAGE:
+
+                        assessed_traces[annotation.action_required].append(trace)
+
+                    case _:
+                        continue
+
+        return assessed_traces

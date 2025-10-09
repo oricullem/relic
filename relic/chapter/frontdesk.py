@@ -1,10 +1,11 @@
+from collections import defaultdict
 from collections.abc import Iterable
 from pathlib import Path, PurePath
 
 from relic.config import get_config
-from relic.core_types import RelicMetadata
+from relic.core_types import RelicMetadata, Zone
 from relic.error_types import PathError, RelicError
-from relic.zone import ZoneWarden
+from relic.zone import ActionRequired, Trace, ZoneWarden
 
 
 class FrontDesk:
@@ -18,6 +19,20 @@ class FrontDesk:
         metadata = warden.register(file_site, construct_name, version, notes)
 
         return metadata
+
+    @staticmethod
+    def check_zone_statuses(zones: list[Zone]) -> dict[ActionRequired, list[Trace]]:
+
+        wardens = [ZoneWarden.from_zone(zone) for zone in zones]
+
+        assessed_traces = defaultdict(list)
+        for warden in wardens:
+            trace_lists = warden.check_status()
+
+            for action_required, metadata_list in trace_lists.items():
+                assessed_traces[action_required].extend(metadata_list)
+
+        return assessed_traces
 
 
 class ZoneCoordinator:
