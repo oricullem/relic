@@ -1,10 +1,12 @@
 from collections.abc import Iterable
 from pathlib import Path, PurePath
+from typing import cast
 
 from rich.table import Table
 
 from relic.chapter.frontdesk import FrontDesk
 from relic.config import get_config
+from relic.core_types import Relic, RelicMetadata
 from relic.zone import ActionRequired, Trace, ZoneWarden
 
 from ..utils import relative_path_to_site
@@ -105,3 +107,55 @@ class ZoneCLIOrchestrator:
         print_traces_info("Registerable:", assessed_traces[ActionRequired.REGISTER], printer)
         print_traces_info("Updatable:", assessed_traces[ActionRequired.UPDATE], printer)
         printer.print()
+
+    @staticmethod
+    @CliEntry()
+    def list_construct_records(relative_path: PurePath, construct_name: str | None) -> None:
+        """
+        The records of the zone that contains the given relative path will be listed.
+        """
+
+        def get_construct_table(construct_name: str, records: Iterable[Relic]) -> Table:
+            table = Table(title=f"Construct: {construct_name}")
+            table.add_column("timestamp", overflow="fold")
+            table.add_column("registered site", overflow="fold")
+            table.add_column("registered commit", overflow="fold")
+            table.add_column("registered fingerprint", overflow="fold")
+            table.add_column("latest site", overflow="fold")
+            table.add_column("latest commit", overflow="fold")
+            table.add_column("version", overflow="fold")
+            table.add_column("notes", overflow="fold")
+
+            for record in records:
+                table.add_row(
+                    record.timestamp,
+                    record.registered_site,
+                    record.registered_commit,
+                    record.registered_relic_fingerprint,
+                    record.latest_site,
+                    record.latest_available_commit,
+                    record.relic_version,
+                    record.notes,
+                )
+
+            return table
+
+        printer = CliPrinter()
+        site = relative_path_to_site(relative_path)
+        result = FrontDesk.get_construct_records(site, construct_name)
+
+        if construct_name is not None:
+            records = cast(Iterable[RelicMetadata] | None, result)
+            if records is not None:
+                table = get_construct_table(construct_name, (record.relic for record in records))
+                printer.print(table)
+            return
+
+        else:
+            constructs = cast(dict[str, Iterable[RelicMetadata] | None], result)
+            for construct_name, records in constructs.items():
+                if records is None:
+                    continue
+
+                table = get_construct_table(construct_name, (record.relic for record in records))
+                printer.print(table)
