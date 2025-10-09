@@ -1,6 +1,7 @@
 from collections import defaultdict
 from collections.abc import Iterable
 from pathlib import Path, PurePath
+from typing import overload
 
 from relic.config import get_config
 from relic.core_types import RelicMetadata, Zone
@@ -33,6 +34,28 @@ class FrontDesk:
                 assessed_traces[action_required].extend(metadata_list)
 
         return assessed_traces
+
+    @overload
+    @staticmethod
+    def get_construct_records(
+        site: PurePath, construct_name: str
+    ) -> Iterable[RelicMetadata] | None: ...
+    @overload
+    @staticmethod
+    def get_construct_records(
+        site: PurePath, construct_name: None
+    ) -> dict[str, Iterable[RelicMetadata] | None]: ...
+    @staticmethod
+    def get_construct_records(
+        site: PurePath, construct_name: str | None = None
+    ) -> dict[str, Iterable[RelicMetadata] | None] | Iterable[RelicMetadata] | None:
+
+        warden = ZoneCoordinator(site).warden
+
+        if construct_name is not None:
+            return warden.iter_records(construct_name)
+
+        return {name: warden.iter_records(name) for name in warden.get_construct_names()}
 
 
 class ZoneCoordinator:
