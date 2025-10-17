@@ -1,0 +1,61 @@
+[project]
+name = "relic"
+description = "A lightweight Git-aware metadata registry tool for managing Python modules. Configurable via pyproject.toml."
+authors = [
+    {name = "Adam Wen",email = "31234578+tzuhanwen@users.noreply.github.com"}
+]
+license = {text = "MIT"}
+readme = "README.md"
+dynamic = ["version"]
+
+[tool.poetry]
+packages = [{ include = "relic" }]
+
+[tool.setuptools.package-data]
+"relic" = ["py.typed"]
+
+[tool.poetry.dependencies]
+python = ">=3.9,<4.0"
+pyyaml = ">=6.0.2,<7.0.0"
+typer = { version = "^0.15.2", optional = true }
+dacite = "^1.9.2"
+
+[tool.poetry.scripts]
+relic = "relic.cli.entrypoint:main"
+
+[tool.poetry.group.cli.dependencies]
+typer = "^0.15.2"
+
+[tool.poetry.group.linters.dependencies]
+ruff = "^0.11.6"
+black = "^25.1.0"
+
+[tool.poetry.extras]
+cli = ["typer"]
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "I", "UP", "N", "C90", "S"]
+ignore = ["E731"]
+fixable = ["ALL"]
+preview = true
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+strict = true
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"

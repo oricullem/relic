@@ -1,0 +1,11 @@
+# Normalize line endings
+*.py text eol=lf
+*.md text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+
+# Ignore specific files in GitHub release exports
+docs/* export-ignore
+tests/* export-ignore
+.editorconfig export-ignore
+.gitattributes export-ignore

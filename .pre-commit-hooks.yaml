@@ -1,0 +1,6 @@
+- id: relic-check
+  name: Check Zone File Statuses
+  entry: python -m relic.hooks.pre_commit_entry
+  language: python
+  types: [python]
+  pass_filenames: false
