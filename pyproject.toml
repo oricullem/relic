@@ -63,6 +63,7 @@ preview = true
 per-file-ignores = { "tests/**/*.py" = ["S101"] }
 
 [tool.mypy]
+files = ["relic", "relic_cli", "tests", "hooks"]
 python_version = "3.11"
 strict = true
 
