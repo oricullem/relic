@@ -11,7 +11,7 @@ When working on evolving machine learning pipelines or shared codebases, keeping
 - 📝 Flat YAML format — each record corresponds to a registered file at a specific commit
 - 🧩 Form — multiple records can be grouped in a single YAML file to represent a shared logical component (e.g. a model or pipeline group)
 - ⚙️ Configurable registry directories via `pyproject.toml`
-- 💻 Simple CLI with `check` and `register` commands, usable in pre-commit hooks
+- 💻 Simple CLI with `check` and `register` commands
 
 
 ## Record Schema
@@ -31,12 +31,6 @@ relics:
 - ...
 ```
 
-Saved at:
-
-```
-src/models/.module_registry/submodule.yaml
-```
-
 
 ## ⚙️ Configuration via `pyproject.toml`
 
@@ -48,6 +42,14 @@ zones = ["src/models/", "configs/"]
 
 - `default_station`: base folder for saving relic records (default: `".local_constructs"`)
 - `zones`: list of directories to scan for non-ignored files
+
+With the configuration above, records of the same line (refered as construct) will be saved in the same yaml file.
+For example, if construct name "attention" is given when registering files in the directory `src/models/`, 
+then the record will be save in 
+
+```
+src/models/.local_constructs/attention.yaml
+```
 
 
 ## 🧪 Usage
@@ -63,11 +65,13 @@ To use the CLI, install Relic with the `cli` extra:
 poetry install --with cli
 ```
 
-Once installed, you can use the following commands:
+Once installed, you can use commands to manage records:
 
-```bash
-relic check
-relic register
+```
+relic zone register <file> -c <construct name> -v <version>
+relic zone status
+relic zone --help
+...
 ```
 
 These commands validate or register versioned records based on Git status and your `pyproject.toml` configuration.
@@ -79,29 +83,24 @@ Relic also offers a programmatic interface, which allows deeper integration with
 You can use it like this:
 
 ```python
-from relic.config import get_config
-from relic.registry import get_file_statuses, audit_and_update
+from relic.config import get_config, init_from_toml
+from relic.zone import ActionRequired, ZoneWarden
 
-# Load zone configuration
-zone_dirs = get_zone_dirs()
-unit_subdir = get_default_unit_subdir()
+init_from_toml()
 
-# Check file registry status
-file_check_results = get_file_statuses(zone_dirs, unit_subdir)
-print(file_check_results[0])  # e.g., FCR<reg?: True, status: renamed, zone: src/models, name: src/models/bert.py>
+zones = get_config().zones
 
-# Audit for outdated or unregistered files and optionally register them
-audit_and_update(
-    confirm_update_fn = lambda metadata_list: [False] * len(metadata_list),  # don't update, continue
-    registerables_handler = lambda paths: False  # returning False means the handler succeeded and no abort is needed
-    zone_dirs=zone_dirs,
-    unit_subdir=unit_subdir
-)
+for zone in zones:
+    warden: ZoneWarden = ZoneWarden.from_zone(zone)
+    actions: dict[ActionRequired, list[Trace]] = warden.check_status()
+
+    if actions[ActionRequired.UPDATE]:
+        warden.update()
 ```
 
 More API functions will be documented once the interface stabilizes.
 
-### Pre-commit Hook
+<!-- ### Pre-commit Hook
 
 Relic can also be used in a pre-commit pipeline. To enable this, install `pre-commit` and add the following to your `.pre-commit-config.yaml`:
 
@@ -122,7 +121,7 @@ Then install the hook with:
 pre-commit install
 ```
 
-Now Relic will automatically check registry status before each commit.
+Now Reglic will automatically check registry status before each commit. -->
 
 
 ## 🔮 Potential Future Use
@@ -143,7 +142,7 @@ At first glance, Relic may resemble a simplified case of DVC—it tracks files, 
 | 📁 File Scope        | Targets small, Git-tracked source files                                | Optimized for large data blobs and model artifacts                     |
 | 📄 Format Simplicity | Flat YAML file per logical group of records                             | Declarative pipeline + lockfile with DAG semantics                     |
 | 🧠 Metadata Semantics| Commit-based snapshot of each file’s state                             | Execution state tracking across pipeline steps                         |
-| ⚙️ Complexity        | Minimal CLI: `check`, `register`                                       | Complex CLI: `repro`, `add`, `push`, `pull`, `params`, `metrics`, etc. |
+| ⚙️ Complexity        | Minimal CLI: `register`, `update`                                       | Complex CLI: `repro`, `add`, `push`, `pull`, `params`, `metrics`, etc. |
 | 🔗 Integration Style | Seamless Git + YAML layer                                              | Git + external cache + optional remote data storage                    |
 
 
