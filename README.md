@@ -9,7 +9,7 @@ When working on evolving machine learning pipelines or shared codebases, keeping
 
 - 🧠 Git-integrated tracking — detects whether each file is registered, modified, or up-to-date
 - 📝 Flat YAML format — each record corresponds to a registered file at a specific commit
-- 🧩 Registry unit — multiple records can be grouped in a single YAML file to represent a shared logical component (e.g. a model or pipeline group)
+- 🧩 Form — multiple records can be grouped in a single YAML file to represent a shared logical component (e.g. a model or pipeline group)
 - ⚙️ Configurable registry directories via `pyproject.toml`
 - 💻 Simple CLI with `check` and `register` commands, usable in pre-commit hooks
 
@@ -19,14 +19,14 @@ When working on evolving machine learning pipelines or shared codebases, keeping
 A typical record YAML looks like:
 
 ```yaml
-records:
-- arch_version: v0.1.0
+relics:
+- relic_version: v0.1.0
   notes: "Initial version."
   timestamp: "2024-01-01T12:00:00"
-  registered_name: "src/models/submodule.py"
+  registered_site: "src/models/submodule.py"
   registered_commit: "12opqrs34"
-  registered_file_hash: "abc123..."
-  latest_name: "src/models/original_submodule.py"
+  registered_relic_fingerprint: "abc123..."
+  latest_site: "src/models/original_submodule.py"
   latest_available_commit: "k7s4e1k4i"
 - ...
 ```
@@ -42,11 +42,11 @@ src/models/.module_registry/submodule.yaml
 
 ```toml
 [tool.relic]
-default_unit_subdir = ".local_units"
+default_station = ".local_constructs"
 zones = ["src/models/", "configs/"]
 ```
 
-- `default_unit_subdir`: base folder for saving registry units (default: `".local_units"`)
+- `default_station`: base folder for saving relic records (default: `".local_constructs"`)
 - `zones`: list of directories to scan for non-ignored files
 
 
@@ -79,7 +79,7 @@ Relic also offers a programmatic interface, which allows deeper integration with
 You can use it like this:
 
 ```python
-from relic.config import get_default_unit_subdir, get_zone_dirs
+from relic.config import get_config
 from relic.registry import get_file_statuses, audit_and_update
 
 # Load zone configuration

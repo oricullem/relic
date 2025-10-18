@@ -1,6 +1,6 @@
 [project]
 name = "relic"
-description = "A lightweight Git-aware metadata registry tool for managing Python modules. Configurable via pyproject.toml."
+description = "A lightweight Git-aware metadata registry tool for managing files. Configurable via pyproject.toml."
 authors = [
     {name = "Adam Wen",email = "31234578+tzuhanwen@users.noreply.github.com"}
 ]
@@ -15,13 +15,22 @@ packages = [{ include = "relic" }]
 "relic" = ["py.typed"]
 
 [tool.poetry.dependencies]
-python = ">=3.9,<4.0"
+python = ">=3.11,<4.0"
 pyyaml = ">=6.0.2,<7.0.0"
 typer = { version = "^0.15.2", optional = true }
 dacite = "^1.9.2"
 
 [tool.poetry.scripts]
-relic = "relic.cli.entrypoint:main"
+relic = "relic_cli.entrypoint:main"
+
+[tool.poetry.group.dev.dependencies]
+pre-commit = "^4.2.0"
+ruff = "^0.11.6"
+black = "^25.1.0"
+mypy = "^1.15.0"
+types-PyYAML = "*"
+pytest = "^8.3.5"
+gitpython = "^3.1.44"
 
 [tool.poetry.group.cli.dependencies]
 typer = "^0.15.2"
@@ -35,11 +44,12 @@ cli = ["typer"]
 
 [tool.black]
 line-length = 100
-target-version = ["py312"]
+target-version = ["py311"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py312"
+target-version = "py311"
+per-file-ignores = { "tests/**/*.py" = ["S101"] }
 
 [tool.ruff.format]
 quote-style = "double"
@@ -52,8 +62,7 @@ fixable = ["ALL"]
 preview = true
 
 [tool.mypy]
-python_version = "3.12"
-ignore_missing_imports = true
+python_version = "3.11"
 strict = true
 
 [build-system]

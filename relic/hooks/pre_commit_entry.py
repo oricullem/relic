@@ -1,30 +1,20 @@
 import argparse
 import sys
-from pathlib import Path
 
-from relic.cli.callbacks import ask_to_update, print_registerables
-from relic.config import get_config, get_default_unit_subdir, get_zone_dirs
-from relic.registry import audit_and_update
+from relic_cli.callbacks import ask_to_update, print_registerables
 
-
-def find_repo_root() -> Path:
-    cur = Path.cwd()
-    for parent in [cur] + list(cur.parents):
-        if (parent / "pyproject.toml").exists():
-            return parent
-    raise RuntimeError("Can't find pyproject.toml")
+from ..config.config import get_config
+from ..zone import audit_and_update
 
 
 def cli() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "-i", "--interactive", action="store_true", help="ask user if records are updatable"
+        "-i", "--interactive", action="store_true", help="ask user when records are updatable"
     )
     args = parser.parse_args()
 
-    repo_root_dir = find_repo_root()
-
-    config = get_config(repo_root_dir)
+    config = get_config()
 
     zone_dirs = get_zone_dirs(repo_root_dir)
     unit_subdir = get_default_unit_subdir(repo_root_dir)
