@@ -7,10 +7,11 @@ from ..actions import (
     NewConstruct,
     NewRecord,
     ReadConstructs,
+    SaveConstruct,
     UpdateConstruct,
 )
 from ..engine_types import Action
-from . import new_construct, new_record, read_constructs, update_construct
+from . import new_construct, new_record, read_constructs, save_construct, update_construct
 from .base import Executor
 
 ExecutorPool: TypeAlias = dict[type[Action], Executor[Action, Any]]
@@ -63,14 +64,15 @@ class ExecutorRegistry:
 
 yaml_group = _ExecutorGroup()
 yaml_group.register(ExecutionMode.DRY, ReadConstructs, read_constructs.YAMLDry())
-yaml_group.register(ExecutionMode.DRY, NewConstruct, new_construct.YAMLDry())
-yaml_group.register(ExecutionMode.DRY, NewRecord, new_record.YAMLDry())
+yaml_group.register(ExecutionMode.DRY, NewConstruct, new_construct.YAML())
+yaml_group.register(ExecutionMode.DRY, NewRecord, new_record.YAML())
 yaml_group.register(ExecutionMode.DRY, UpdateConstruct, update_construct.YAMLDry())
+yaml_group.register(ExecutionMode.DRY, SaveConstruct, save_construct.YAMLDry())
 yaml_group.register(ExecutionMode.REAL, ReadConstructs, read_constructs.YAMLReal())
-yaml_group.register(ExecutionMode.REAL, NewConstruct, new_construct.YAMLReal())
-yaml_group.register(ExecutionMode.REAL, NewRecord, new_record.YAMLReal())
+yaml_group.register(ExecutionMode.REAL, NewConstruct, new_construct.YAML())
+yaml_group.register(ExecutionMode.REAL, NewRecord, new_record.YAML())
 yaml_group.register(ExecutionMode.REAL, UpdateConstruct, update_construct.YAMLReal())
-
+yaml_group.register(ExecutionMode.REAL, SaveConstruct, save_construct.YAMLReal())
 
 executor_registry = ExecutorRegistry()
 executor_registry._register_group(yaml_group, RecordBackend.YAML)

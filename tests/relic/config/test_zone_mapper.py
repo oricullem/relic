@@ -42,8 +42,8 @@ def test_resolve_excluded_subpaths(tmp_path: Path) -> None:
     zones = list(mapper.get_zones())
 
     zmap = {z.zone_site: z for z in zones}
-    assert zmap[Path("src")].excluded_subpaths == frozenset(
+    assert zmap[Path("src")].excluded_subsites == frozenset(
         [Path("models"), Path("utils"), Path(station_name)]
     )
-    assert zmap[Path("src/models")].excluded_subpaths == frozenset([Path(station_name)])
-    assert zmap[Path("tests")].excluded_subpaths == frozenset([Path(station_name)])
+    assert zmap[Path("src/models")].excluded_subsites == frozenset([Path(station_name)])
+    assert zmap[Path("tests")].excluded_subsites == frozenset([Path(station_name)])

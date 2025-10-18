@@ -28,4 +28,10 @@ class ReadConstructs(Action):
 class UpdateConstruct(Action):
     zone: Zone
     construct_name: str
+
+
+@dataclass
+class SaveConstruct(Action):
+    zone: Zone
+    construct_name: str
     construct: Construct

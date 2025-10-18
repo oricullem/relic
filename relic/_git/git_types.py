@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from enum import Enum
+from pathlib import PurePath
 
 
 class GitFileState(Enum):
@@ -16,19 +17,19 @@ class GitFileState(Enum):
 
 
 @dataclass
-class GitFileEntry:
+class GitStatusEntry:
     state: GitFileState
-    path: str | None = None
-    orig_path: str | None = None
+    site: PurePath | None = None
+    orig_site: PurePath | None = None
     score: str | None = None
     raw: str | None = None
 
     def __str__(self) -> str:
-        tag = f"GitFileEntry<state: {self.state.value}"
-        if self.path:
-            tag += f", path: {self.path}"
-        if self.orig_path:
-            tag += f", orig_path: {self.orig_path}"
+        tag = f"GitStatusEntry<state: {self.state.value}"
+        if self.site:
+            tag += f", path: {self.site}"
+        if self.orig_site:
+            tag += f", orig_path: {self.orig_site}"
         if self.raw:
             tag += f", raw: {self.raw}"
         tag += ">"

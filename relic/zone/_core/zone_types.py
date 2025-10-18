@@ -3,7 +3,6 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import PurePath
-from typing import TypedDict
 
 from relic.core_types import RelicMetadata, Zone
 
@@ -36,11 +35,14 @@ class Trace:
     fingerprint: str | None = field(default=None, repr=False)
 
     def __str__(self) -> str:
+        fingerprint_str = f"..{self.fingerprint[-6:]}" if self.fingerprint else "None"
         return (
             f"Trace<"
             f"status: {self.status.value}, "
             f"zone: {self.zone.zone_site.as_posix()}, "
-            f"site: {self.site}>"
+            f"site: {self.site}, "
+            f"fingerprint: {fingerprint_str}"
+            ">"
         )
 
     def update(self, status: TraceStatus, fingerprint: str | None = None) -> None:
@@ -52,6 +54,7 @@ class Trace:
 class ActionRequired(Enum):
     REGISTER = "register"  # Files that need to be newly registered.
     UPDATE = "update"  # Relics that exist but require updates due to changes.
+    STAGE = "stage"  # Files that need to be staged and commited in repo first.
 
 
 @dataclass(frozen=True)
@@ -69,7 +72,7 @@ class TraceNote:
 
 
 @dataclass
-class TraceJournal(TypedDict):
+class TraceJournal:
     notes: Iterator[TraceNote] | list[TraceNote]
 
 

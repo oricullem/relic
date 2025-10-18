@@ -1,4 +1,4 @@
-from typing import Protocol
+from typing import Any, Protocol
 
 from rich.console import Console
 from rich.text import Text
@@ -27,6 +27,12 @@ class CliPrinter:
     def __init__(self) -> None:
         self.formatter = SimpleFormatter()
         self.console = Console()
+
+    def print(self, text: Any = None) -> None:
+        if text is None:
+            self.console.print("")
+        else:
+            self.console.print(text)
 
     def print_effect(self, effect: ActionEffect, prefix: str) -> None:
         msg = self.formatter.format_effect(effect, prefix)

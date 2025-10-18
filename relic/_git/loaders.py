@@ -1,9 +1,9 @@
 from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path, PurePath
 
-from .git_types import GitFileEntry
+from .git_types import GitStatusEntry
 from .parsers import GitPorcelainParser, split_z
-from .runners import get_git_root_porcelain_z, get_git_tracked_paths_z
+from .runners import get_git_root_status_z, get_git_tracked_paths_z
 
 
 class CleanFilePathFilter:
@@ -29,7 +29,6 @@ class CleanFilePathFilter:
         file_paths = (path for path in self.all_paths if path.is_relative_to(target_dir))
 
         if subpath_filter_fn is not None:
-
             file_paths = (
                 path
                 for path in file_paths
@@ -41,49 +40,53 @@ class CleanFilePathFilter:
         return (PurePath(p) for p in clean_paths)
 
 
-def get_git_clean_file_paths(
-    dirty_file_entries: Iterable[GitFileEntry],
-    target_dir: PurePath,
+def get_git_clean_file_sites(
+    dirty_entries: Iterable[GitStatusEntry],
+    target_site: PurePath,
     git_root_dir: Path,
-    subpath_filter_fn: Callable[[PurePath], bool] | None = None,
+    subsite_filter_fn: Callable[[PurePath], bool] | None = None,
 ) -> Iterable[PurePath]:
     """
-    target_dir: dir relative to git root
-    subpath_filter_fn: return false to drop the entry with the given subpath
+    params:
+        target_site: dir relative to git root
+        subsite_filter_fn: subsite_filter_fn: PurePaths relative to `target_site` will be given,
+            return false to drop the entry
     """
 
-    dirty_file_paths_str = (entry.path for entry in dirty_file_entries if entry.path)
-    dirty_file_paths = {PurePath(p) for p in dirty_file_paths_str}
+    dirty_sites = {entry.site for entry in dirty_entries if entry.site}
 
-    raw_bytes: bytes = get_git_tracked_paths_z(git_root_dir.as_posix())
-    all_tracked_paths = (PurePath(b.decode(encoding="utf-8")) for b in split_z(raw_bytes))
+    raw_bytes: bytes = get_git_tracked_paths_z(git_root_dir)
+    all_tracked_sites = (PurePath(b.decode(encoding="utf-8")) for b in split_z(raw_bytes))
 
-    return CleanFilePathFilter(all_tracked_paths, dirty_file_paths).get_paths(
-        target_dir, subpath_filter_fn
+    return CleanFilePathFilter(all_tracked_sites, dirty_sites).get_paths(
+        target_site, subsite_filter_fn
     )
 
 
-def get_git_file_entries(
-    target_dir: PurePath, subpath_filter_fn: Callable[[PurePath], bool]
-) -> Iterator[GitFileEntry]:
+def get_git_status_entries(
+    target_site: PurePath, subsite_filter_fn: Callable[[PurePath], bool], root_dir: Path
+) -> Iterator[GitStatusEntry]:
     """
+    params:
+        subsite_filter_fn: PurePaths relative to `target_site` will be given,
+            return false to drop the entry
     return:
         Iterable[dict[
-            "path": file path relative to git root,
+            "site": file path relative to git root,
             ...
         ]]
     """
 
-    git_file_entries = GitPorcelainParser(get_git_root_porcelain_z()).parse()
+    git_status_entries = GitPorcelainParser(get_git_root_status_z(root_dir)).parse()
 
-    for entry in git_file_entries:
+    for entry in git_status_entries:
 
-        path = PurePath(getattr(entry, "path", ""))
-        if not path.is_relative_to(target_dir):
+        site = PurePath(getattr(entry, "site", ""))
+        if not site.is_relative_to(target_site):
             continue
 
-        sub_path = path.relative_to(target_dir)
-        if not subpath_filter_fn(sub_path):
+        sub_path = site.relative_to(target_site)
+        if not subsite_filter_fn(sub_path):
             continue
 
         yield entry

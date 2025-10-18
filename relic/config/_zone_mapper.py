@@ -39,7 +39,7 @@ class ZoneMapper:
         if not self.root_dir.exists():
             raise PathError(self.root_dir, "root_dir doesn't exist.")
 
-        self.excluded_subpaths = self._resolve_excluded_subpaths()
+        self.excluded_subsites = self._resolve_to_excluded_subsites()
 
     def get_zones(self) -> Iterator[Zone]:
         for draft in self.zone_drafts:
@@ -47,26 +47,21 @@ class ZoneMapper:
                 zone_site=draft.zone_site,
                 depth=draft.depth,
                 station_name=draft.station_name,
-                excluded_subpaths_input=self.excluded_subpaths[draft],
+                excluded_subsites_input=self.excluded_subsites[draft],
             )
 
-    def _resolve_excluded_subpaths(self) -> dict[ZoneDraft, set[PurePath]]:
+    def _resolve_to_excluded_subsites(self) -> dict[ZoneDraft, set[PurePath]]:
 
         resolved_zone_dirs = []
         for draft in self.zone_drafts:
-            zone_site = draft.zone_site
-            if not self.is_git_subpath(zone_site):
-                raise PathError(
-                    zone_site,
-                    f"path `{zone_site}` is not a real subpath of " f"git root `{self.root_dir}` .",
-                )
-            resolved_zone_dirs.append((self.root_dir / zone_site).resolve())
+            resolved_site = self.resolve_to_path_or_raise(draft.zone_site)
+            resolved_zone_dirs.append(resolved_site)
 
         unique_zone_dirs = set(resolved_zone_dirs)
 
-        seen: dict[Path, PurePath] = {}
+        seen: dict[Path, PurePath] = {}  # resolved_zone_dir -> zone_site
         excluded: dict[ZoneDraft, set[PurePath]] = {}
-        for draft, resolved_dir in zip(self.zone_drafts, resolved_zone_dirs, strict=False):
+        for draft, resolved_dir in zip(self.zone_drafts, resolved_zone_dirs, strict=True):
             if resolved_dir in seen:
                 raise PathError(
                     resolved_dir,
@@ -74,11 +69,19 @@ class ZoneMapper:
                     f"from both {seen[resolved_dir]} and {draft.zone_site}",
                 )
 
-            subpaths = filter_subpaths_of_target_dir(unique_zone_dirs, resolved_dir)
-            excluded[draft] = subpaths
+            # Absolute prefix paths will be cancelled
+            subsites = filter_subpaths_of_target_dir(unique_zone_dirs, resolved_dir)
+            excluded[draft] = subsites
             seen[resolved_dir] = draft.zone_site
 
         return excluded
 
-    def is_git_subpath(self, path: PurePath) -> bool:
-        return (self.root_dir / path).exists()
+    def resolve_to_path_or_raise(self, site: PurePath) -> Path:
+        resolved = (self.root_dir / site).resolve()
+
+        if not resolved.exists():
+            raise PathError(
+                site, f"site `{site}` is not a real subpath of git root `{self.root_dir}` ."
+            )
+
+        return resolved

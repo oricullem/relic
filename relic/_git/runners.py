@@ -23,13 +23,15 @@ def get_git_head_commit_hash() -> str:
     return result.stdout.strip()
 
 
-def get_git_head_file_bytes(file_path: str) -> bytes:
+def get_git_head_file_bytes(file_path: Path) -> bytes:
 
-    if not re.fullmatch(r"[a-zA-Z0-9_/\.\-]+", file_path):
-        raise ValueError(f"Unsafe file path: {file_path}")
+    file_path_str = file_path.as_posix()
+
+    if not re.fullmatch(r"[a-zA-Z0-9_/\.\-]+", file_path_str):
+        raise ValueError(f"Unsafe file path: {file_path_str}")
 
     result = subprocess.run(  # noqa: S603
-        [GIT, "show", f"HEAD:{file_path}"],
+        [GIT, "show", f"HEAD:{file_path_str}"],
         capture_output=True,
         text=False,
         check=True,
@@ -37,16 +39,17 @@ def get_git_head_file_bytes(file_path: str) -> bytes:
     return result.stdout
 
 
-def get_git_tracked_paths_z(target_dir: str) -> bytes:
+def get_git_tracked_paths_z(target_dir: Path) -> bytes:
     """
     returning \\0 seperated bytes
     """
+    target_dir_str = target_dir.as_posix()
 
-    if not re.fullmatch(r"[a-zA-Z0-9_/\.\-]+", target_dir):
-        raise ValueError(f"Unsafe file path: {target_dir}")
+    if not re.fullmatch(r"[a-zA-Z0-9_/\.\-]+", target_dir_str):
+        raise ValueError(f"Unsafe file path: {target_dir_str}")
 
     file_paths = subprocess.run(  # noqa: S603
-        [GIT, "ls-files", "--full-name", "-z", target_dir],
+        [GIT, "ls-files", "--full-name", "-z", target_dir_str],
         capture_output=True,
         text=False,
         check=True,
@@ -55,7 +58,7 @@ def get_git_tracked_paths_z(target_dir: str) -> bytes:
     return file_paths
 
 
-def get_git_root_porcelain_z() -> bytes:
+def get_git_root_status_z(root_dir: Path) -> bytes:
 
     # We can't limit the scope here to a subdirectory;
     # we have to run the command from the Git root instead.
@@ -74,7 +77,7 @@ def get_git_root_porcelain_z() -> bytes:
             "--porcelain=v2",
             "-z",
             "--untracked-files=all",
-            str(get_git_root()),
+            root_dir.as_posix(),
         ],
         capture_output=True,
         text=False,

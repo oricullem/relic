@@ -3,12 +3,16 @@ from collections.abc import Iterable, Iterator
 from pathlib import PurePath
 from typing import Self
 
-from relic._git import get_git_head_commit_hash
+from relic._git import Repo
+from relic.config import get_config
 from relic.core_types import Relic, RelicMetadata, Zone
 from relic.error_types import NotFoundError, RegistrationError, RelicError
 
-from .assessors import RegisterabilityAssessor, UpdatabilityAssessor
-from .examiners import RelicExaminer
+from .assessors import (
+    RegisterabilityAssessor,
+    UpdatabilityAssessor,
+)
+from .examiners import DuplicatedFileExaminer, RelicExaminer
 from .keepers import RelicKeeper
 from .keepers.linear import SimpleLinearRelicKeeper
 from .scouts import RelicScout
@@ -21,8 +25,10 @@ class ZoneWarden:
         self.zone = zone
         self.keeper = keeper
         self.scout = RelicScout(zone, keeper)
-        self.registrator = RegistrationAssistant(self.zone, self.scout, self.keeper)
-        self.updater = UpdateAssistant(self.zone, self.scout, self.keeper)
+
+        self.repo = Repo(get_config().root)
+        self.registrator = RegistrationAssistant(self.zone, self.scout, self.keeper, self.repo)
+        self.updater = UpdateAssistant(self.zone, self.scout, self.keeper, self.repo)
 
     @classmethod
     def from_zone(cls, zone: Zone) -> Self:
@@ -65,15 +71,11 @@ class ZoneWarden:
 
 class RegistrationAssistant:
 
-    def __init__(
-        self,
-        zone: Zone,
-        scout: RelicScout,
-        keeper: RelicKeeper,
-    ):
+    def __init__(self, zone: Zone, scout: RelicScout, keeper: RelicKeeper, repo: Repo):
         self.zone = zone
         self.scout = scout
         self.keeper = keeper
+        self.repo = repo
         self.assessor = RegisterabilityAssessor()
 
     def register(
@@ -83,7 +85,7 @@ class RegistrationAssistant:
         RelicExaminer.is_file_registerable(site, self.zone, self.keeper.root_dir, raising=True)
 
         site_rel_to_zone_site = site.relative_to(self.zone.zone_site)
-        traces = list(self.scout.scout(site_filter=lambda p: p == site_rel_to_zone_site))
+        traces = list(self.scout.scout(subsite_filter=lambda p: p == site_rel_to_zone_site))
 
         result_length = len(traces)
         if result_length > 1:
@@ -98,6 +100,7 @@ class RegistrationAssistant:
         trace = traces[0]
 
         trace_notes: Iterator[TraceNote] = self._assess_for_registration(trace)
+
         if not any(
             note.annotation.action_required == ActionRequired.REGISTER for note in trace_notes
         ):
@@ -120,7 +123,7 @@ class RegistrationAssistant:
                 trace.site, "no fingerprint: cannot continue without a valid fingerprint."
             )
 
-        commit_hash = get_git_head_commit_hash()
+        commit_hash = self.repo.head.get_commit_hash()
         site = trace.site.as_posix()
         fingerprint = trace.fingerprint
 
@@ -140,21 +143,22 @@ class RegistrationAssistant:
 
 class UpdateAssistant:
 
-    def __init__(self, zone: Zone, scout: RelicScout, keeper: RelicKeeper):
+    def __init__(self, zone: Zone, scout: RelicScout, keeper: RelicKeeper, repo: Repo):
         self.zone = zone
         self.scout = scout
         self.keeper = keeper
+        self.repo = repo
 
-    def update(self, target_commit_hash: str | None = None) -> None:
+    def get_updatable_metadata(self, target_commit_hash: str | None = None) -> list[RelicMetadata]:
 
         if target_commit_hash is None:
-            target_commit_hash = get_git_head_commit_hash()
+            target_commit_hash = self.repo.head.get_commit_hash()
 
+        file_examiner = DuplicatedFileExaminer()
         assessor = UpdatabilityAssessor(self.keeper, target_commit_hash)
 
-        traces = list(self.scout.scout())
-
-        updating_metadata = []
+        updatable_metadata = []
+        traces = map(file_examiner.validate_fingerprint_uniqueness, self.scout.scout())
         for trace in traces:
             for annotation in assessor.assess(trace):
                 if annotation.action_required != ActionRequired.UPDATE:
@@ -163,7 +167,12 @@ class UpdateAssistant:
                 if annotation.metadata is None:
                     raise RelicError("Assessor should append metadata to TraceAnnotation")
 
-                updating_metadata.append(annotation.metadata)
+                updatable_metadata.append(annotation.metadata)
 
-        self.keeper.update(updating_metadata)
+        return updatable_metadata
+
+    def update(self, target_commit_hash: str | None = None) -> None:
+        metadata = self.get_updatable_metadata(target_commit_hash)
+
+        self.keeper.update(metadata)
         self.keeper.record()

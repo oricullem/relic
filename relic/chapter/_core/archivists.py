@@ -12,7 +12,7 @@ class TraceArchivist:
     def get_construct_names(self, zone: Zone | None = None) -> dict[Zone, Iterable[str]]:
         if zone is not None:
             return {zone: self.wardens[zone].get_construct_names()}
-        return {z: w.get_construct_names() for z, w in self.wardens.items()}
+        return {zone: warden.get_construct_names() for zone, warden in self.wardens.items()}
 
     def get_records(
         self, construct_name: str, zone: Zone | None = None
@@ -30,6 +30,3 @@ class TraceArchivist:
         for zone, warden in self.wardens.items():
             for construct_name, relic_metadata in warden.iter_all_records():
                 yield (zone, construct_name, relic_metadata)
-
-    def archive(self) -> None:
-        pass

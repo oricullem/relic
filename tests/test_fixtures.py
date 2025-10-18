@@ -1,22 +1,19 @@
-from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
 
 from relic.config import get_config
-from relic.core_types import Zone
 
 
-def test_patch_config_and_chdir(patch_config_and_chdir: Path) -> None:
+def test_patch_config_and_chdir(set_test_env: Path) -> None:
 
     config = get_config()
 
-    assert config.root == patch_config_and_chdir
+    assert config.root == set_test_env
 
 
-def test_if_toml_is_read(nested_repo_with_toml: dict[str, Any]) -> None:
+def test_if_toml_is_read(simple_repo_with_toml: Path) -> None:
 
-    zones: Iterator[Zone] = nested_repo_with_toml["zones"]
-    zone_sites = [zone.zone_site.as_posix() for zone in zones]
+    config = get_config()
+    zone = config.zones[0]
 
-    assert zone_sites == ["src"]
-    assert nested_repo_with_toml["default_station_name"] == ".model_records"
+    assert zone.zone_site.as_posix() == "src"
+    assert config.default_station_name == ".model_records"

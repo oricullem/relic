@@ -1,11 +1,11 @@
-from typing import Any
+from pathlib import Path
 
 from relic.config import get_config
 from relic.config._defaults import RelicDefaults
 from tests.utils import temporary_config_custom, temporary_config_default
 
 
-def test_can_set_env_anytime(nested_repo_with_toml: dict[str, Any]) -> None:
+def test_can_set_env_anytime(simple_repo_with_toml: Path) -> None:
 
     original_station_name = get_config().default_station_name
 
@@ -17,7 +17,7 @@ def test_can_set_env_anytime(nested_repo_with_toml: dict[str, Any]) -> None:
     assert get_config().default_station_name == original_station_name
 
 
-def test_customized_config(nested_repo_with_toml: dict[str, Any]) -> None:
+def test_customized_config(simple_repo_with_toml: Path) -> None:
 
     original_station_name = get_config().default_station_name
 

@@ -1,20 +1,18 @@
 import os
-from pathlib import PurePath
-from typing import Any
+from pathlib import Path, PurePath
 
+from relic.config import get_config
+from relic.zone._core.keepers.linear import SimpleLinearRelicKeeper
 from relic.zone._core.scouts import RelicScout
 from relic.zone._core.zone_types import Trace, TraceStatus
 
 
-def test_scout_scouting_everywhere(nested_repo_with_toml: dict[str, Any]) -> None:
+def test_scout_scouting_everywhere(simple_repo_with_toml: Path) -> None:
     """
     To test the scout is scout over the whole zone,
     not only the current cwd.
     """
-
-    zone = nested_repo_with_toml["zones"][0]
-    keeper = nested_repo_with_toml["keeper"]
-
+    zone = get_config().zones[0]
     os.chdir("src/model")  # expect scout to find traces in src too
 
     # prepare expected result
@@ -32,6 +30,7 @@ def test_scout_scouting_everywhere(nested_repo_with_toml: dict[str, Any]) -> Non
 
     # test scout
 
+    keeper = SimpleLinearRelicKeeper(zone)
     scout = RelicScout(zone, keeper)
     res = list(scout.scout())
 

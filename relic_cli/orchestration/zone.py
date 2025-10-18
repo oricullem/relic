@@ -1,5 +1,3 @@
-# relic/cli/orchestration/zone.py
-
 from pathlib import Path, PurePath
 
 from rich.table import Table
@@ -8,22 +6,21 @@ from relic.chapter.frontdesk import FrontDesk
 from relic.config import get_config
 from relic.zone import ZoneWarden
 
+from ..utils import relative_path_to_site
 from .printer import CliPrinter
-from .utils import cli_entry, init_relic
+from .utils import CliEntry
 
 
 class ZoneCLIOrchestrator:
 
     @staticmethod
-    @cli_entry(init=True)
+    @CliEntry(printing_effects=True, with_verbose_mode=True)
     def run_register(file_path: PurePath, construct_name: str, version: str, notes: str) -> None:
-        cwd = Path.cwd()
-        config = get_config()
-        file_site = (cwd / file_path).relative_to(config.root)
-        metadata = FrontDesk.register(file_site, construct_name, version, notes)
+        file_site = relative_path_to_site(file_path)
+        FrontDesk.register(file_site, construct_name, version, notes)
 
     @staticmethod
-    @cli_entry(init=True)
+    @CliEntry(printing_effects=True, with_verbose_mode=True)
     def run_update(target_commit_hash: str | None = None) -> None:
 
         config = get_config()
@@ -33,8 +30,8 @@ class ZoneCLIOrchestrator:
             warden.update(target_commit_hash)
 
     @staticmethod
+    @CliEntry()
     def list_zones() -> None:
-        init_relic(dry=True)
         config = get_config()
 
         table = Table(title="Zones")
@@ -56,8 +53,8 @@ class ZoneCLIOrchestrator:
         printer.console.print(table)
 
     @staticmethod
+    @CliEntry()
     def show_zone(relative_path: str) -> None:
-        init_relic(dry=True)
         config = get_config()
 
         printer = CliPrinter()
@@ -78,16 +75,12 @@ class ZoneCLIOrchestrator:
 
                 for construct_name in warden.get_construct_names():
                     records = warden.iter_records(construct_name)
-                    latest_metadata = warden.get_latest_record(construct_name)
+                    latest_record = warden.get_latest_record(construct_name)
                     table.add_row(
                         construct_name,
                         str(len(list(records))),
-                        latest_metadata.relic.relic_version,
-                        latest_metadata.relic.latest_site,
+                        latest_record.relic.relic_version,
+                        latest_record.relic.latest_site,
                     )
 
-                printer.console.print(table)
-
-    @staticmethod
-    def run_status() -> None:
-        pass
+                printer.print(table)

@@ -68,13 +68,13 @@ class Zone:
     zone_site: PurePath
     depth: int
     station_name: PurePath
-    excluded_subpaths_input: InitVar[Iterable[PurePath]]
-    excluded_subpaths: frozenset[PurePath] = field(init=False)
+    excluded_subsites_input: InitVar[Iterable[PurePath]]
+    excluded_subsites: frozenset[PurePath] = field(init=False)
 
-    def __post_init__(self, excluded_subpaths_input: Iterable[PurePath]) -> None:
-        unique_subpaths = set(excluded_subpaths_input)
+    def __post_init__(self, excluded_subsites_input: Iterable[PurePath]) -> None:
+        unique_subsites = set(excluded_subsites_input)
         object.__setattr__(
-            self, "excluded_subpaths", frozenset(unique_subpaths | {self.station_name})
+            self, "excluded_subsites", frozenset(unique_subsites | {self.station_name})
         )
 
 

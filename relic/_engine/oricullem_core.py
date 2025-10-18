@@ -1,6 +1,7 @@
 from collections import defaultdict
 from typing import Any
 
+from relic._engine.access_points.base import AccessPoint
 from relic.config import get_config
 from relic.core_types import Zone
 from relic.error_types import RelicError
@@ -15,7 +16,7 @@ AccessPointUnion = KeeperAccessPoint
 class Oricullem:
 
     def __init__(self) -> None:
-        self._access_points: dict[str, dict[Any, AccessPointUnion]] = defaultdict(dict)
+        self._access_points: dict[str, dict[Any, AccessPoint] | AccessPoint] = defaultdict(dict)
 
     @property
     def dispatcher(self) -> ActionDispatcher:
@@ -35,10 +36,10 @@ class Oricullem:
                     raise RelicError(
                         "zone argument must be given when " "getting access point of type `keeper`"
                     )
-                ap = self._access_points["keeper"].get(zone)
-                if ap is None:
-                    ap = KeeperAccessPoint(self.dispatcher)
-                    self._access_points["keeper"][zone] = ap
+
+                # don't save in self._access_points, ap._catalog needs to be renew
+                ap = KeeperAccessPoint(zone, self.dispatcher)
+
                 return ap
 
             case _:

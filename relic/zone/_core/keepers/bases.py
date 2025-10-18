@@ -69,9 +69,8 @@ class RelicKeeper(ABC):
         """
         ...
 
-    @property
     @abstractmethod
-    def dirty(self) -> bool:
+    def is_dirty(self) -> bool:
         """
         Indicates whether the accessor contains unflushed updates.
         """
@@ -87,15 +86,6 @@ class RelicKeeper(ABC):
 
 
 class LinearRelicKeeper(RelicKeeper):
-
-    @property
-    @abstractmethod
-    def dirty(self) -> bool:
-        """
-        Indicates whether the accessor contains unflushed updates.
-        Also, return true if new record is added.
-        """
-        ...
 
     @property
     @abstractmethod

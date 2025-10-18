@@ -1,24 +1,15 @@
-import os
-from pathlib import Path
+from pathlib import PurePath
 from typing import Any
 
 import typer
-import yaml
+
+from relic.error_types import PathError
 
 from ..common_options import CommonOptions
-from ..utils.auto_completion import make_prompt
+from ..utils import make_prompt, relative_path_to_site
 
 
-def find_best_match_by_parts(input_path: Path, candidate_subdirs: set[Path]) -> Path | None:
-    parts = input_path.parts
-    for i in range(len(parts), 0, -1):
-        prefix = Path(*parts[:i])
-        if prefix in candidate_subdirs:
-            return prefix
-    return None
-
-
-def maybe_get_file_path(positionals: list[str]) -> str | None:
+def maybe_get_relative_path(positionals: list[str]) -> str | None:
     """
     Fail to get file path, when numbers of
     """
@@ -27,74 +18,53 @@ def maybe_get_file_path(positionals: list[str]) -> str | None:
     return positionals[0]
 
 
-def guess_abs_station_dir(file_path: str) -> Path | None:
+def prompt_constructs(ctx: typer.Context, args: Any, incomplete_word: str) -> list[str]:
 
-    from relic.config import get_config, init_from_toml
+    relative_path: str | None = maybe_get_relative_path(ctx.args)
+    if not relative_path:
+        return make_prompt("`Invalid numbers of positional arguments. Accept only one file path.`")
+
+    from relic.chapter.frontdesk import ZoneCoordinator
+    from relic.config import init_from_toml
 
     init_from_toml()
 
-    abs_path = Path.cwd() / file_path
-    config = get_config()
-    dir_draft_map = {config.root / zone.zone_site: zone for zone in config.zones}
-    best_zone_dir = find_best_match_by_parts(abs_path, set(dir_draft_map.keys()))
-    if not best_zone_dir:
-        return None
-    station_name = dir_draft_map[best_zone_dir].station_name
+    try:
+        warden = ZoneCoordinator(relative_path_to_site(relative_path)).warden
+    except PathError as e:
+        return make_prompt(f"`{e.reason}`")
 
-    return best_zone_dir / station_name
+    construct_names = list(warden.get_construct_names())
 
-
-def prompt_constructs(ctx: typer.Context, args: Any, incomplete_word: str) -> list[str]:
-
-    import time
-
-    start = time.time()
-
-    file_path: str | None = maybe_get_file_path(ctx.args)
-    if not file_path:
-        return make_prompt("`Invalid numbers of positional arguments. Accept only one file path.`")
-
-    abs_station_dir = guess_abs_station_dir(file_path)
-    if abs_station_dir is None:
-        # may display only incomplete_word == ""
-        return make_prompt("`Not in any zone.`")
-
-    yaml_file_names = [name for name in abs_station_dir.glob("*.yaml")]
-    if not yaml_file_names:
-        # may display only incomplete_word == ""
+    if not construct_names:
         return make_prompt("`No existed construct in zone.`")
-
-    construct_names = [
-        os.path.splitext(path.relative_to(abs_station_dir))[0] for path in yaml_file_names
-    ]
-
-    print(f"[DEBUG] prompt_constructs takes {time.time() - start:.2f}s")
-
     return construct_names
 
 
 def prompt_versions(ctx: typer.Context, args: Any, incomplete_word: str) -> list[str]:
-    file_path: str | None = maybe_get_file_path(ctx.args)
-    if not file_path:
+    relative_path: str | None = maybe_get_relative_path(ctx.args)
+    if not relative_path:
         return make_prompt("`Invalid numbers of positional arguments. Accept only one file path.`")
 
     construct_name: str = ctx.params.get("construct_name", None)
     if construct_name is None:
         return make_prompt('`Pass argument "--construct" first to find latest version.`')
 
-    abs_station_dir = guess_abs_station_dir(file_path)
-    if abs_station_dir is None:
-        return []
-    construct_dir = abs_station_dir / (construct_name + ".yaml")
+    from relic.chapter.frontdesk import ZoneCoordinator
+    from relic.config import init_from_toml
+
+    init_from_toml()
 
     try:
-        construct_dict = yaml.safe_load(construct_dir.read_text())
-    except FileNotFoundError:
+        warden = ZoneCoordinator(relative_path_to_site(relative_path)).warden
+    except PathError as e:
+        return make_prompt(f"`{e.reason}`")
+
+    latest_record = warden.get_latest_record(construct_name)
+    if latest_record is None:
         return make_prompt(f"`There is no construct with name {construct_name} in the zone.`")
 
-    latest_version = construct_dict["records"][-1]["relic_version"]
-
-    return make_prompt(f"`latest_version: {latest_version}`")
+    return make_prompt(f"`latest_version: {latest_record.relic.relic_version}`")
 
 
 def main(
@@ -130,7 +100,7 @@ def main(
     from ..orchestration.zone import ZoneCLIOrchestrator
 
     ZoneCLIOrchestrator.run_register(
-        file_path=file_path,
+        file_path=PurePath(file_path),
         construct_name=construct_name,
         version=version,
         notes=notes,
