@@ -1,7 +1,10 @@
 from collections.abc import Iterable
 from dataclasses import InitVar, dataclass, field, replace
+from enum import Enum
 from pathlib import PurePath
-from typing import Self
+from typing import Any, Self
+
+import dacite
 
 
 @dataclass(frozen=True)
@@ -73,3 +76,33 @@ class Zone:
         object.__setattr__(
             self, "excluded_subpaths", frozenset(unique_subpaths | {self.station_name})
         )
+
+
+class RecordOrdering(Enum):
+    OLDEST_FIRST = "oldest_first"
+    NEWEST_FIRST = "newest_first"
+
+
+@dataclass
+class Construct:
+    record_ordering: RecordOrdering = field(default=RecordOrdering.NEWEST_FIRST)
+    records: list[Relic] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "record_ordering": self.record_ordering.value,
+            "records": [relic.to_dict() for relic in self.records],
+        }
+
+    @classmethod
+    def from_dict(cls: type[Self], d: dict[str, str]) -> Self:
+        return dacite.from_dict(cls, d, dacite.Config(type_hooks={RecordOrdering: RecordOrdering}))
+
+
+class RecordBackend(Enum):
+    YAML = "yaml"
+
+
+class ExecutionMode(Enum):
+    DRY = "Dry"
+    REAL = "Real"

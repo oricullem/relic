@@ -11,7 +11,8 @@ from git import Repo
 from relic.config import get_config, init_from_default
 from relic.core_types import Zone
 from relic.zone import ZoneWarden
-from relic.zone._core.keepers import LinearRelicKeeper, YamlRelicKeeper
+from relic.zone._core.keepers import LinearRelicKeeper
+from relic.zone._core.keepers.linear import SimpleLinearRelicKeeper
 from tests.utils import temporary_config_toml
 
 
@@ -82,7 +83,7 @@ def fake_a_simple_nested_repo(patch_config_and_chdir: Path) -> Path:
 
 
 @pytest.fixture
-def simple_nested_repo_with_toml(
+def nested_repo_with_toml(
     fake_a_simple_nested_repo: Path,
 ) -> Generator[dict[str, Any], None, None]:
 
@@ -100,7 +101,7 @@ def simple_nested_repo_with_toml(
         zones = list(config.zones)
         default_station_name = config.default_station_name
         zone = zones[0]
-        keeper = YamlRelicKeeper(zone)
+        keeper = SimpleLinearRelicKeeper(zone)
 
         yield {
             "repo_path": repo_path,
@@ -111,10 +112,10 @@ def simple_nested_repo_with_toml(
 
 
 @pytest.fixture
-def simple_nested_repo_toml_record(simple_nested_repo_with_toml: dict[str, Any]) -> dict[str, Any]:
+def nested_repo_toml_record(nested_repo_with_toml: dict[str, Any]) -> dict[str, Any]:
 
-    zone: Zone = simple_nested_repo_with_toml["zones"][0]
-    keeper: LinearRelicKeeper = simple_nested_repo_with_toml["keeper"]
+    zone: Zone = nested_repo_with_toml["zones"][0]
+    keeper: LinearRelicKeeper = nested_repo_with_toml["keeper"]
 
     warden = ZoneWarden(zone, keeper)
 
@@ -124,4 +125,4 @@ def simple_nested_repo_toml_record(simple_nested_repo_with_toml: dict[str, Any])
     note = "initial try"
     metadata = warden.register(site, construct_name, version, note)
 
-    return simple_nested_repo_with_toml | {"warden": warden, "metadata": metadata}
+    return nested_repo_with_toml | {"warden": warden, "metadata": metadata}

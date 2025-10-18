@@ -1,10 +1,17 @@
 import typer
 
-from relic_cli import cmd_zone
-
-app = typer.Typer()
-app.add_typer(cmd_zone.app, name="zone")
+from . import cmd_zone
 
 
-def main():
+def main() -> None:
+    app = typer.Typer(
+        rich_markup_mode=None, help="Relic: Git-aware registry manager for metadata tracking."
+    )
+
+    app.add_typer(cmd_zone.app, name="zone")
+
     app()
+
+
+if __name__ == "__main__":
+    main()

@@ -4,7 +4,7 @@ from pathlib import Path, PurePath
 from typing import Self
 
 from relic.core_types import Zone
-from relic.error_types import RelicPathError
+from relic.error_types import PathError
 from relic.utils import filter_subpaths_of_target_dir
 
 
@@ -19,6 +19,7 @@ class ZoneDraft:
     def __post_init__(
         self, zone_site_input: str | PurePath, station_name_input: str | PurePath
     ) -> None:
+
         object.__setattr__(self, "zone_site", PurePath(zone_site_input))
         object.__setattr__(self, "station_name", PurePath(station_name_input))
 
@@ -31,16 +32,16 @@ class ZoneDraft:
 
 class ZoneMapper:
     def __init__(self, zone_drafts: Iterable[ZoneDraft], root_dir: str | Path):
+
         self.zone_drafts = list(zone_drafts)
 
-        root_dir_path = Path(root_dir)
-        if not root_dir_path.exists():
-            raise RelicPathError(root_dir_path, "root_dir doesn't exist.")
-        self.root_dir = root_dir_path
+        self.root_dir = Path(root_dir)
+        if not self.root_dir.exists():
+            raise PathError(self.root_dir, "root_dir doesn't exist.")
 
         self.excluded_subpaths = self._resolve_excluded_subpaths()
 
-    def map(self) -> Iterator[Zone]:
+    def get_zones(self) -> Iterator[Zone]:
         for draft in self.zone_drafts:
             yield Zone(
                 zone_site=draft.zone_site,
@@ -55,7 +56,7 @@ class ZoneMapper:
         for draft in self.zone_drafts:
             zone_site = draft.zone_site
             if not self.is_git_subpath(zone_site):
-                raise RelicPathError(
+                raise PathError(
                     zone_site,
                     f"path `{zone_site}` is not a real subpath of " f"git root `{self.root_dir}` .",
                 )
@@ -67,7 +68,7 @@ class ZoneMapper:
         excluded: dict[ZoneDraft, set[PurePath]] = {}
         for draft, resolved_dir in zip(self.zone_drafts, resolved_zone_dirs, strict=False):
             if resolved_dir in seen:
-                raise RelicPathError(
+                raise PathError(
                     resolved_dir,
                     f"Duplicate resolved path "
                     f"from both {seen[resolved_dir]} and {draft.zone_site}",

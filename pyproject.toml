@@ -9,19 +9,19 @@ readme = "README.md"
 dynamic = ["version"]
 
 [tool.poetry]
-packages = [{ include = "relic" }]
+packages = [{ include = "relic" }, {include = "relic_cli"}]
 
 [tool.setuptools.package-data]
 "relic" = ["py.typed"]
+
+[tool.poetry.scripts]
+relic = "relic_cli.entrypoint:main"
 
 [tool.poetry.dependencies]
 python = ">=3.11,<4.0"
 pyyaml = ">=6.0.2,<7.0.0"
 typer = { version = "^0.15.2", optional = true }
 dacite = "^1.9.2"
-
-[tool.poetry.scripts]
-relic = "relic_cli.entrypoint:main"
 
 [tool.poetry.group.dev.dependencies]
 pre-commit = "^4.2.0"
@@ -34,13 +34,14 @@ gitpython = "^3.1.44"
 
 [tool.poetry.group.cli.dependencies]
 typer = "^0.15.2"
+rich = "^14.0.0"
 
 [tool.poetry.group.linters.dependencies]
 ruff = "^0.11.6"
 black = "^25.1.0"
 
 [tool.poetry.extras]
-cli = ["typer"]
+cli = ["typer", "rich"]
 
 [tool.black]
 line-length = 100
@@ -49,7 +50,6 @@ target-version = ["py311"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-per-file-ignores = { "tests/**/*.py" = ["S101"] }
 
 [tool.ruff.format]
 quote-style = "double"
@@ -60,6 +60,7 @@ select = ["E", "F", "B", "I", "UP", "N", "C90", "S"]
 ignore = ["E731"]
 fixable = ["ALL"]
 preview = true
+per-file-ignores = { "tests/**/*.py" = ["S101"] }
 
 [tool.mypy]
 python_version = "3.11"

@@ -1,29 +1,21 @@
-from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from enum import Enum
-from pathlib import PurePath
-from typing import Any, Generic, TypeVar
 
-RT = TypeVar("RT", bound=Enum)  # enum of request types
-P = TypeVar("P")
+from ..dispatcher import ActionDispatcher
 
 
 @dataclass
-class Request(Generic[RT, P]):
-    request_type: RT
-    request_payload: P
+class AccessPoint:
+    """
+    An AccessPoint translates user-level requests into environment-independent `Action`s.
+    It may optionally maintain a local queue for batching actions before dispatching them.
 
+    AccessPoints must remain independent of global states such as configuration or runtime mode.
+    All execution logic is delegated to the injected `ActionDispatcher`.
 
-class WritePayload:
-    file_site: PurePath
-    content: str
+    When ready, actions can be submitted via `self._dispatcher.dispatch()` or
+    `self._dispatcher.batch_dispatch()`. The dispatcher determines the actual
+    scheduling and execution strategy (e.g., immediate execution or global queuing),
+    but must preserve the ordering of submitted actions from the AccessPoint's perspective.
+    """
 
-
-class AccessPoint(ABC):
-
-    @abstractmethod
-    def submit(self, request: Request[RT, Any]): ...
-
-    @property
-    @abstractmethod
-    def request_types(self) -> RT: ...
+    _dispatcher: ActionDispatcher

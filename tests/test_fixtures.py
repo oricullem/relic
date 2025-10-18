@@ -13,10 +13,10 @@ def test_patch_config_and_chdir(patch_config_and_chdir: Path) -> None:
     assert config.root == patch_config_and_chdir
 
 
-def test_if_toml_is_read(simple_nested_repo_with_toml: dict[str, Any]) -> None:
+def test_if_toml_is_read(nested_repo_with_toml: dict[str, Any]) -> None:
 
-    zones: Iterator[Zone] = simple_nested_repo_with_toml["zones"]
+    zones: Iterator[Zone] = nested_repo_with_toml["zones"]
     zone_sites = [zone.zone_site.as_posix() for zone in zones]
 
     assert zone_sites == ["src"]
-    assert simple_nested_repo_with_toml["default_station_name"] == ".model_records"
+    assert nested_repo_with_toml["default_station_name"] == ".model_records"

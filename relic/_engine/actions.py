@@ -1,10 +1,31 @@
-from pathlib import PurePath
+from dataclasses import dataclass
+
+from relic.core_types import Construct, RecordOrdering, Relic, Zone
+
+from .engine_types import Action
 
 
-class Action:
-    pass
+@dataclass
+class NewConstruct(Action):
+    zone: Zone
+    construct_name: str
+    record_ordering: RecordOrdering
 
 
-class WriteAction(Action):
-    file_site: PurePath
-    content: str
+@dataclass
+class NewRecord(Action):
+    zone: Zone
+    construct_name: str
+    record: Relic
+
+
+@dataclass
+class ReadConstructs(Action):
+    zone: Zone
+
+
+@dataclass
+class UpdateConstruct(Action):
+    zone: Zone
+    construct_name: str
+    construct: Construct

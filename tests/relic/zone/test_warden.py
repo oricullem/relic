@@ -2,16 +2,15 @@ from typing import Any
 
 import yaml
 
-from relic.core_types import Relic, RelicMetadata, Zone
+from relic.core_types import Construct, Relic, RelicMetadata, Zone
 from relic.zone._core.keepers import RelicKeeper
-from relic.zone._core.zone_types import Construct
 
 
-def test_file_registerability(simple_nested_repo_toml_record: dict[str, Any]) -> None:
+def test_file_registerability(nested_repo_toml_record: dict[str, Any]) -> None:
 
-    zone: Zone = simple_nested_repo_toml_record["zones"][0]
-    keeper: RelicKeeper = simple_nested_repo_toml_record["keeper"]
-    metadata: RelicMetadata = simple_nested_repo_toml_record["metadata"]
+    zone: Zone = nested_repo_toml_record["zones"][0]
+    keeper: RelicKeeper = nested_repo_toml_record["keeper"]
+    metadata: RelicMetadata = nested_repo_toml_record["metadata"]
 
     construct_name = metadata.construct_name
     version = metadata.relic.relic_version

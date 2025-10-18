@@ -6,14 +6,14 @@ from relic.zone._core.scouts import RelicScout
 from relic.zone._core.zone_types import Trace, TraceStatus
 
 
-def test_scout_scouting_everywhere(simple_nested_repo_with_toml: dict[str, Any]) -> None:
+def test_scout_scouting_everywhere(nested_repo_with_toml: dict[str, Any]) -> None:
     """
     To test the scout is scout over the whole zone,
     not only the current cwd.
     """
 
-    zone = simple_nested_repo_with_toml["zones"][0]
-    keeper = simple_nested_repo_with_toml["keeper"]
+    zone = nested_repo_with_toml["zones"][0]
+    keeper = nested_repo_with_toml["keeper"]
 
     os.chdir("src/model")  # expect scout to find traces in src too
 

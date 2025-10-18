@@ -1,7 +1,7 @@
 import pathlib
 
 
-def fallback_to_filesystem_completion(incomplete: str):
+def fallback_to_filesystem_completion(incomplete: str) -> list[str]:
     return_list = ["fallback:"]
     path = pathlib.Path(incomplete)
     if path.is_dir():
@@ -14,7 +14,7 @@ def fallback_to_filesystem_completion(incomplete: str):
         return return_list
 
 
-def make_prompt(message: str):
+def make_prompt(message: str) -> list[str]:
     """
     Make a prompting message to display on the pty.
     It only works on Typer when incomplete is empty string or

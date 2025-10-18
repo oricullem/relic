@@ -1,5 +1,5 @@
 import hashlib
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable
 from pathlib import Path, PurePath
 
 from relic._git import (
@@ -23,7 +23,7 @@ class RelicScout:
         self.zone = zone
         self.keeper = keeper
 
-    def scout(self, site_filter: Callable[[PurePath], bool] | None = None) -> Iterator[Trace]:
+    def scout(self, site_filter: Callable[[PurePath], bool] | None = None) -> Iterable[Trace]:
         """
         Params:
             site_filter: filter for path relative to zone_site, not root_dir
@@ -39,8 +39,7 @@ class RelicScout:
             trace = self._analyze_git_entry(entry)
             if trace:
                 yield trace
-
-        clean_paths: Iterator[PurePath] = get_git_clean_file_paths(
+        clean_paths: Iterable[PurePath] = get_git_clean_file_paths(
             file_entries, self.zone.zone_site, self.keeper.root_dir, combined_filter
         )
 

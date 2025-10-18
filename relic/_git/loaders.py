@@ -52,16 +52,11 @@ def get_git_clean_file_paths(
     subpath_filter_fn: return false to drop the entry with the given subpath
     """
 
-    dirty_file_paths_str = (
-        entry.orig_path or entry.path
-        for entry in dirty_file_entries
-        if entry.orig_path or entry.path
-    )
+    dirty_file_paths_str = (entry.path for entry in dirty_file_entries if entry.path)
     dirty_file_paths = {PurePath(p) for p in dirty_file_paths_str}
 
     raw_bytes: bytes = get_git_tracked_paths_z(git_root_dir.as_posix())
-    all_tracked_paths_str = (b.decode(encoding="utf-8") for b in split_z(raw_bytes))
-    all_tracked_paths = (PurePath(p) for p in all_tracked_paths_str)
+    all_tracked_paths = (PurePath(b.decode(encoding="utf-8")) for b in split_z(raw_bytes))
 
     return CleanFilePathFilter(all_tracked_paths, dirty_file_paths).get_paths(
         target_dir, subpath_filter_fn

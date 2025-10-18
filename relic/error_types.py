@@ -4,10 +4,6 @@ from pathlib import PurePath
 class RelicError(Exception):
     """Base class for all errors in the Relic system."""
 
-    pass
-
-
-class ParsingError(RelicError):
     def __init__(self, reason: str, detail: str | None = None):
         self.reason = reason
         self.detail = detail
@@ -17,29 +13,36 @@ class ParsingError(RelicError):
         super().__init__(message)
 
 
-class RelicPathError(RelicError):
+class ParsingError(RelicError): ...
+
+
+class PathError(RelicError):
     """Base for all path-related Relic errors."""
 
     def __init__(self, path: PurePath | None, reason: str, detail: str | None = None):
         self.path = path
         self.reason = reason
         self.detail = detail
-        message = f"[{type(self).__name__}] {path and path.as_posix()}: {reason}"
-        if detail:
-            message += f" ({detail})"
-        super().__init__(message)
+
+        super().__init__(reason, detail)
 
 
-class ValidationError(RelicPathError): ...
+class ValidationError(PathError): ...
 
 
-class RegistrationError(RelicPathError): ...
+class RegistrationError(PathError): ...
 
 
-class AuditError(RelicPathError): ...
+class AuditError(PathError): ...
 
 
-class MetadataError(RelicPathError): ...
+class MetadataError(PathError): ...
 
 
-class AccessorError(RelicPathError): ...
+class RetrievalError(PathError): ...
+
+
+class NotFoundError(RetrievalError): ...
+
+
+class AccessError(RetrievalError): ...

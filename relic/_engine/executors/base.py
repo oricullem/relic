@@ -1,12 +1,12 @@
 from abc import ABC, abstractmethod
 from typing import Generic, TypeVar
 
-from ..actions import Action
+from ..engine_types import Action, ExecutionResult, ExecutionResultT
 
-A = TypeVar("A", bound=Action)
+ActionT = TypeVar("ActionT", bound=Action, contravariant=True)
 
 
-class Executor(ABC, Generic[A]):
+class Executor(ABC, Generic[ActionT, ExecutionResultT]):
 
     @abstractmethod
-    def execute(self, action: A): ...
+    def execute(self, action: ActionT) -> ExecutionResult[ExecutionResultT]: ...

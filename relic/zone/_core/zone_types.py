@@ -3,11 +3,9 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import PurePath
-from typing import Any, Self, TypedDict
+from typing import TypedDict
 
-import dacite
-
-from relic.core_types import Relic, Zone
+from relic.core_types import RelicMetadata, Zone
 
 
 class TraceStatus(Enum):
@@ -60,7 +58,8 @@ class ActionRequired(Enum):
 class TraceAnnotation:
     assessor: str
     action_required: ActionRequired
-    comment: str
+    comment: str | None
+    metadata: RelicMetadata | None = field(default=None, repr=False)
 
 
 @dataclass
@@ -74,29 +73,6 @@ class TraceJournal(TypedDict):
     notes: Iterator[TraceNote] | list[TraceNote]
 
 
-class RecordOrdering(Enum):
-    OLDEST_FIRST = "oldest_first"
-    NEWEST_FIRST = "newest_first"
-
-
-@dataclass
-class Construct:
-    record_ordering: RecordOrdering = field(default=RecordOrdering.NEWEST_FIRST)
-    records: list[Relic] = field(default_factory=list)
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "record_ordering": self.record_ordering.value,
-            "records": [relic.to_dict() for relic in self.records],
-        }
-
-    @classmethod
-    def from_dict(cls: type[Self], d: dict[str, str]) -> Self:
-        return dacite.from_dict(
-            Construct, d, dacite.Config(type_hooks={RecordOrdering: RecordOrdering})
-        )
-
-
 class TraceAssessor(ABC):
 
     def __init__(self, name: str | None = None):
@@ -106,11 +82,16 @@ class TraceAssessor(ABC):
         """
         Template method. Calls subclass-defined `decide()` and wraps the result.
         """
-        for action, comment in self.decide(trace):
-            yield TraceAnnotation(action_required=action, assessor=self.name, comment=comment)
+
+        for action, comment, metadata in self.decide(trace):
+            yield TraceAnnotation(
+                action_required=action, assessor=self.name, comment=comment, metadata=metadata
+            )
 
     @abstractmethod
-    def decide(self, trace: Trace) -> Iterable[tuple[ActionRequired, str | None]]:
+    def decide(
+        self, trace: Trace
+    ) -> Iterable[tuple[ActionRequired, str | None, RelicMetadata | None]]:
         """
         Subclass should yield (ActionRequired, comment) pairs.
         """

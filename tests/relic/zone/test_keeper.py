@@ -2,15 +2,15 @@ from typing import Any
 
 import yaml
 
-from relic.core_types import Relic, RelicMetadata, Zone
-from relic.zone._core.keepers import YamlRelicKeeper
-from relic.zone._core.zone_types import Construct
+from relic.core_types import Construct, Relic, RelicMetadata, Zone
+from relic.zone._core.keepers.linear import SimpleLinearRelicKeeper
 
 
-def test_yaml_linear_keeper_updatability(simple_nested_repo_toml_record: dict[str, Any]) -> None:
-    zone: Zone = simple_nested_repo_toml_record["zones"][0]
-    keeper: YamlRelicKeeper = simple_nested_repo_toml_record["keeper"]
-    metadata: RelicMetadata = simple_nested_repo_toml_record["metadata"]
+def test_yaml_linear_keeper_updatability(nested_repo_toml_record: dict[str, Any]) -> None:
+    zone: Zone = nested_repo_toml_record["zones"][0]
+    keeper: SimpleLinearRelicKeeper = nested_repo_toml_record["keeper"]
+    metadata: RelicMetadata = nested_repo_toml_record["metadata"]
+
     assert keeper.has_record(metadata.relic.registered_relic_fingerprint)
 
     latest_site = "a/b/c/d"
@@ -23,6 +23,7 @@ def test_yaml_linear_keeper_updatability(simple_nested_repo_toml_record: dict[st
 
     construct_dict = yaml.safe_load(abs_construct_path.read_text())
     construct = Construct.from_dict(construct_dict)
+
     relic: Relic = construct.records[0]
 
     assert relic.latest_site == latest_site

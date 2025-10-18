@@ -1,10 +1,11 @@
-from relic._git import get_git_root
+from dataclasses import dataclass, field
 
-git_root = get_git_root().as_posix()
 
-DEFAULT_CONFIG = {
-    "default_station": ".zone_station",
-    "zones": [git_root],
-    "default_depth": -1,
-    "backend": "yaml",
-}
+@dataclass
+class RelicDefaults:
+    default_station: str = ".zone_station"
+    zones: list[str] = field(default_factory=lambda: ["."])
+    default_depth: int = -1
+    record_backend: str = "yaml"  # see relic.core_types: RecordBackend
+    mode: str = "Real"  # see relic.core_types: ExecutionMode
+    debug: bool = False
